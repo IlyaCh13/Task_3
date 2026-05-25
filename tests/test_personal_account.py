@@ -15,7 +15,7 @@ class TestPersonalAccount:
         main_page.click_profile()
         main_page.wait_for_url_contains('/account')
 
-        assert PROFILE_URL in logged_in_driver.current_url
+        assert PROFILE_URL in main_page.get_current_url()
 
     @allure.title('Переход в раздел "История заказов"')
     @allure.description('Из профиля можно перейти в историю заказов')
@@ -23,10 +23,9 @@ class TestPersonalAccount:
         profile_page = ProfilePage(logged_in_driver)
         profile_page.open()
         profile_page.click_order_history()
-        # URL: /account/order-history (из реального HTML)
         profile_page.wait_for_url_contains('order-history')
 
-        assert 'order-history' in logged_in_driver.current_url
+        assert 'order-history' in profile_page.get_current_url()
 
     @allure.title('Выход из аккаунта')
     @allure.description('После нажатия "Выход" переходит на страницу входа')
@@ -36,4 +35,4 @@ class TestPersonalAccount:
         profile_page.click_logout()
         profile_page.wait_for_url_contains('/login')
 
-        assert LOGIN_URL in logged_in_driver.current_url
+        assert LOGIN_URL in profile_page.get_current_url()

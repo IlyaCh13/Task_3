@@ -1,10 +1,8 @@
-import time
 import allure
 from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.common.exceptions import ElementClickInterceptedException
-from selenium.webdriver.common.by import By
 
 from locators.locators_header import HeaderLocators
 
@@ -49,6 +47,7 @@ class BasePage:
     def get_text(self, locator):
         return self.wait_for_element(locator).text
 
+    @allure.step('Получить текущий URL')
     def get_current_url(self):
         return self.driver.current_url
 
@@ -78,19 +77,19 @@ class BasePage:
     @allure.step('Закрыть баннер если он открыт и виден')
     def close_modal_if_present(self, timeout=2):
         """
-        Закрывает рекламный баннер «Войти в аккаунт» если он ВИДИМ.
-        Используем visibility_of_element_located (не presence!) —
-        чтобы не пытаться кликнуть на скрытую кнопку, которая есть в DOM
-        но не отображается (например, когда пользователь уже авторизован).
+        Закрывает баннер «Войти в аккаунт» если он ВИДИМ.
+        Локатор хранится в HeaderLocators.BANNER_CLOSE_BUTTON.
+        После клика ждём через EC пока баннер не исчезнет.
         """
-        locator = (By.XPATH, "//button[contains(@class, 'Modal_modal__close')]")
         try:
             element = WebDriverWait(self.driver, timeout).until(
-                EC.visibility_of_element_located(locator)
+                EC.visibility_of_element_located(HeaderLocators.BANNER_CLOSE_BUTTON)
             )
-            # JS-клик надёжнее для элементов с особым позиционированием
             self.driver.execute_script('arguments[0].click()', element)
-            time.sleep(0.3)
+            # Ждём исчезновения баннера вместо time.sleep
+            WebDriverWait(self.driver, 3).until(
+                EC.invisibility_of_element_located(HeaderLocators.BANNER_CLOSE_BUTTON)
+            )
         except Exception:
             pass  # Баннера нет или уже закрыт — продолжаем
 
@@ -143,7 +142,10 @@ class BasePage:
             fireEvent(src, 'dragend',    sC);
         """, source, target)
 
-        time.sleep(0.5)
+        # Ждём через EC что целевой элемент остаётся видимым (React обработал drop)
+        WebDriverWait(self.driver, 3).until(
+            EC.visibility_of_element_located(target_locator)
+        )
 
     # --- Навигация в шапке ---
 

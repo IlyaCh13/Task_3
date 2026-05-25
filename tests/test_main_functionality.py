@@ -10,14 +10,12 @@ class TestMainFunctionality:
     @allure.title('Переход в "Конструктор" по клику на ссылку в шапке')
     @allure.description('Со страницы "Лента заказов" клик на "Конструктор" возвращает на главную страницу')
     def test_navigate_to_constructor(self, driver):
-        # Начинаем со страницы ленты заказов
         feed_page = OrderFeedPage(driver)
         feed_page.open()
         feed_page.click_constructor()
         feed_page.wait_for_url_contains(BASE_URL)
 
-        # Проверяем, что вернулись на главную (не на /feed)
-        assert driver.current_url.rstrip('/') == BASE_URL.rstrip('/')
+        assert feed_page.get_current_url().rstrip('/') == BASE_URL.rstrip('/')
 
     @allure.title('Переход в "Лента заказов" по клику на ссылку в шапке')
     @allure.description('С главной страницы клик на "Лента заказов" переходит на /feed')
@@ -27,7 +25,7 @@ class TestMainFunctionality:
         main_page.click_order_feed()
         main_page.wait_for_url_contains('/feed')
 
-        assert FEED_URL in driver.current_url
+        assert FEED_URL in main_page.get_current_url()
 
     @allure.title('Клик на ингредиент открывает всплывающее окно с деталями')
     @allure.description('Модальное окно с информацией об ингредиенте появляется после клика на карточку')
@@ -44,7 +42,6 @@ class TestMainFunctionality:
         main_page = MainPage(driver)
         main_page.open()
         main_page.click_first_ingredient()
-        # Убеждаемся, что модалка открылась
         main_page.is_modal_open()
         main_page.close_modal()
 
@@ -70,7 +67,6 @@ class TestMainFunctionality:
         main_page.add_bun_to_constructor()
         main_page.click_submit_order()
 
-        # Ждём появления номера заказа (может занять до 30 секунд)
         order_number = main_page.get_order_number_from_modal()
 
         assert order_number.isdigit()
