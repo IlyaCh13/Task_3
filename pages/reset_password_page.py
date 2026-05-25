@@ -18,10 +18,8 @@ class ResetPasswordPage(BasePage):
     @allure.step('Проверить, что поле пароля активно (подсвечено)')
     def is_password_input_active(self):
         """
-        Проверяем через document.activeElement — надёжнее чем проверять CSS-класс.
-        После клика по иконке глаза браузер фокусирует поле ввода пароля.
+        После клика по иконке глаза браузер фокусирует поле пароля.
+        Проверка делегирована методу is_element_focused из BasePage —
+        прямого обращения к driver здесь нет.
         """
-        input_el = self.find_element(ResetPasswordLocators.PASSWORD_INPUT)
-        return self.driver.execute_script(
-            'return document.activeElement === arguments[0]', input_el
-        )
+        return self.is_element_focused(ResetPasswordLocators.PASSWORD_INPUT)

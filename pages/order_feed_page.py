@@ -11,7 +11,6 @@ class OrderFeedPage(BasePage):
     @allure.step('Открыть страницу ленты заказов')
     def open(self):
         super().open(FEED_URL)
-        # Лента грузится через WebSocket — ждём первого элемента
         self.wait_for_element(OrderFeedLocators.FIRST_ORDER, timeout=30)
 
     @allure.step('Кликнуть по первому заказу в ленте')
@@ -34,21 +33,21 @@ class OrderFeedPage(BasePage):
 
     @allure.step('Проверить наличие заказа в разделе "В работе"')
     def is_order_in_work(self, order_number):
-        # Заказы обрабатываются очень быстро — проверяем и "В работе", и общую ленту
+        """
+        Заказы обрабатываются быстро — проверяем и «В работе», и общую ленту.
+        XPath-шаблоны хранятся в OrderFeedLocators, здесь только подстановка номера.
+        """
         in_work = (By.XPATH,
-            f"//p[text()='В работе:']/following-sibling::ul[1]"
-            f"//li[contains(text(), '{order_number}')]")
+                   OrderFeedLocators.ORDER_IN_WORK_XPATH.format(order_number=order_number))
         in_feed = (By.XPATH,
-            f"//ul[contains(@class, 'OrderFeed_list__')]"
-            f"//p[contains(text(), '{order_number}')]")
+                   OrderFeedLocators.ORDER_IN_FEED_XPATH.format(order_number=order_number))
 
         return (self.is_element_present(in_work, timeout=10) or
-            self.is_element_present(in_feed, timeout=5))
+                self.is_element_present(in_feed, timeout=5))
 
     @allure.step('Проверить наличие заказа в ленте')
     def is_order_in_feed(self, order_number):
-        """Заказы в ленте показываются как #XXXXXXX."""
+        """XPath-шаблон хранится в OrderFeedLocators, здесь только подстановка номера."""
         locator = (By.XPATH,
-            f"//ul[contains(@class, 'OrderFeed_list__')]"
-            f"//p[contains(text(), '{order_number}')]")
+                   OrderFeedLocators.ORDER_IN_FEED_XPATH.format(order_number=order_number))
         return self.is_element_present(locator, timeout=15)

@@ -6,13 +6,14 @@ from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from data.helpers import generate_user_data
 from data.api_client import register_user, login_user, delete_user
 from data.urls import BASE_URL
+from pages.base_page import BasePage
 
 
 @pytest.fixture(params=['chrome', 'firefox'])
 def driver(request):
     """
     Фикстура создания драйвера браузера.
-    Параметр params=['chrome', 'firefox'] запускает каждый тест в обоих браузерах автоматически.
+    params=['chrome', 'firefox'] — каждый тест запускается в обоих браузерах.
     """
     browser = request.param
 
@@ -31,15 +32,12 @@ def driver(request):
 
 @pytest.fixture
 def user():
-    """
-    Создаёт тестового пользователя через API перед тестом и удаляет его после.
-    """
+    """Создаёт тестового пользователя через API перед тестом и удаляет после."""
     data = generate_user_data()
     register_user(data)
 
     yield data
 
-    # Удаляем пользователя после теста
     login_resp = login_user(data['email'], data['password'])
     if login_resp.status_code == 200:
         token = login_resp.json().get('accessToken')
@@ -50,18 +48,20 @@ def user():
 @pytest.fixture
 def logged_in_driver(driver, user):
     """
-    Фикстура для тестов, которым нужен авторизованный пользователь.
-    Авторизует пользователя через API (без прохождения UI-формы входа):
-    получает токены и прописывает их в localStorage браузера.
-    Это быстрее и надёжнее, чем авторизация через UI в каждом тесте.
+    Авторизует пользователя через API и прописывает токены в localStorage.
+    Все обращения к браузеру делегированы методам BasePage —
+    прямых вызовов driver здесь нет.
+    Возвращает driver (не yield), т.к. teardown не нужен —
+    пользователь удаляется в фикстуре user, браузер закрывается в фикстуре driver.
     """
     login_resp = login_user(user['email'], user['password'])
     access_token = login_resp.json().get('accessToken')
     refresh_token = login_resp.json().get('refreshToken')
 
-    driver.get(BASE_URL)
-    driver.execute_script('localStorage.setItem("accessToken", arguments[0])', access_token)
-    driver.execute_script('localStorage.setItem("refreshToken", arguments[0])', refresh_token)
-    driver.refresh()
+    page = BasePage(driver)
+    page.open(BASE_URL)
+    page.set_local_storage('accessToken', access_token)
+    page.set_local_storage('refreshToken', refresh_token)
+    page.refresh_page()
 
-    yield driver
+    return driver

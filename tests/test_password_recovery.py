@@ -3,6 +3,7 @@ import allure
 from pages.login_page import LoginPage
 from pages.forgot_password_page import ForgotPasswordPage
 from pages.reset_password_page import ResetPasswordPage
+from data.test_data import TEST_RECOVERY_EMAIL
 
 
 class TestPasswordRecovery:
@@ -15,26 +16,25 @@ class TestPasswordRecovery:
         login_page.click_forgot_password()
         login_page.wait_for_url_contains('forgot-password')
 
-        assert 'forgot-password' in driver.current_url
+        assert 'forgot-password' in login_page.get_current_url()
 
     @allure.title('Ввод почты и клик "Восстановить" перенаправляет на страницу сброса пароля')
     @allure.description('После ввода email и нажатия "Восстановить" происходит редирект на /reset-password')
     def test_enter_email_and_click_restore(self, driver):
         forgot_page = ForgotPasswordPage(driver)
         forgot_page.open()
-        forgot_page.fill_email('test@test.com')
+        forgot_page.fill_email(TEST_RECOVERY_EMAIL)
         forgot_page.click_restore()
         forgot_page.wait_for_url_contains('reset-password')
 
-        assert 'reset-password' in driver.current_url
+        assert 'reset-password' in forgot_page.get_current_url()
 
     @allure.title('Клик по кнопке показать/скрыть пароль подсвечивает поле ввода')
-    @allure.description('После клика по иконке глаза поле пароля получает активный стиль (подсвечивается)')
+    @allure.description('После клика по иконке глаза поле пароля получает активный стиль')
     def test_password_field_highlighted_after_show_hide_click(self, driver):
-        # Проходим через forgot-password, чтобы корректно попасть на reset-password
         forgot_page = ForgotPasswordPage(driver)
         forgot_page.open()
-        forgot_page.fill_email('test@test.com')
+        forgot_page.fill_email(TEST_RECOVERY_EMAIL)
         forgot_page.click_restore()
 
         reset_page = ResetPasswordPage(driver)

@@ -1,7 +1,6 @@
 import allure
 from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.common.action_chains import ActionChains
 from selenium.common.exceptions import ElementClickInterceptedException
 
 from locators.locators_header import HeaderLocators
@@ -74,24 +73,45 @@ class BasePage:
         element = self.find_element(locator)
         self.driver.execute_script('arguments[0].scrollIntoView();', element)
 
+    @allure.step('Проверить, находится ли элемент в фокусе')
+    def is_element_focused(self, locator):
+        """
+        Проверяет, является ли элемент текущим document.activeElement.
+        Используется в reset_password_page для проверки активности поля пароля.
+        """
+        element = self.find_element(locator)
+        return self.driver.execute_script(
+            'return document.activeElement === arguments[0]', element
+        )
+
+    @allure.step('Установить значение в localStorage')
+    def set_local_storage(self, key, value):
+        """Устанавливает значение в localStorage браузера."""
+        self.driver.execute_script(
+            'localStorage.setItem(arguments[0], arguments[1])', key, value
+        )
+
+    @allure.step('Перезагрузить страницу')
+    def refresh_page(self):
+        """Перезагружает текущую страницу."""
+        self.driver.refresh()
+
     @allure.step('Закрыть баннер если он открыт и виден')
     def close_modal_if_present(self, timeout=2):
         """
         Закрывает баннер «Войти в аккаунт» если он ВИДИМ.
         Локатор хранится в HeaderLocators.BANNER_CLOSE_BUTTON.
-        После клика ждём через EC пока баннер не исчезнет.
         """
         try:
             element = WebDriverWait(self.driver, timeout).until(
                 EC.visibility_of_element_located(HeaderLocators.BANNER_CLOSE_BUTTON)
             )
             self.driver.execute_script('arguments[0].click()', element)
-            # Ждём исчезновения баннера вместо time.sleep
             WebDriverWait(self.driver, 3).until(
                 EC.invisibility_of_element_located(HeaderLocators.BANNER_CLOSE_BUTTON)
             )
         except Exception:
-            pass  # Баннера нет или уже закрыт — продолжаем
+            pass
 
     @allure.step('Перетащить ингредиент в конструктор (drag-and-drop)')
     def drag_and_drop(self, source_locator, target_locator):
@@ -142,7 +162,6 @@ class BasePage:
             fireEvent(src, 'dragend',    sC);
         """, source, target)
 
-        # Ждём через EC что целевой элемент остаётся видимым (React обработал drop)
         WebDriverWait(self.driver, 3).until(
             EC.visibility_of_element_located(target_locator)
         )
